@@ -21,6 +21,33 @@ class AuthViewModel : ViewModel() {
     var phone by mutableStateOf("")
     var isLoading by mutableStateOf(false)
     var errorMessage by mutableStateOf<String?>(null)
+    
+    var role by mutableStateOf("TENANT") // Default role
+    var currentUserProfile by mutableStateOf<Profile?>(null)
+
+    init {
+        fetchCurrentUserProfile()
+    }
+
+    fun fetchCurrentUserProfile() {
+        viewModelScope.launch {
+            try {
+                val user = SupabaseConfig.client.auth.currentUserOrNull()
+                if (user != null) {
+                    val profile = SupabaseConfig.client.postgrest["profiles"]
+                        .select {
+                            filter {
+                                eq("id", user.id)
+                            }
+                        }
+                        .decodeSingleOrNull<Profile>()
+                    currentUserProfile = profile
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
 
     fun login(navController: NavController, email: String, password: String) {
         if (email.isBlank() || password.isBlank()) {
@@ -32,9 +59,10 @@ class AuthViewModel : ViewModel() {
             errorMessage = null
             try {
                 SupabaseConfig.client.auth.signInWith(Email) {
-                    this.email = this@AuthViewModel.email
-                    this.password = this@AuthViewModel.password
+                    this.email = email
+                    this.password = password
                 }
+                fetchCurrentUserProfile()
                 navController.navigate(ROUTES.Home.route) {
                     popUpTo(ROUTES.Login.route) { inclusive = true }
                 }
@@ -46,7 +74,7 @@ class AuthViewModel : ViewModel() {
         }
     }
 
-    fun signup(navController: NavController, email: String, password: String, name: String, phone: String) {
+    fun signup(navController: NavController, email: String, password: String, name: String, phone: String, selectedRole: String) {
         val trimmedEmail = email.trim()
         val trimmedPassword = password.trim()
         val trimmedName = name.trim()
@@ -57,43 +85,62 @@ class AuthViewModel : ViewModel() {
             return
         }
 
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
-            errorMessage = "Please enter a valid email address"
-            return
-        }
-
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
             try {
-                // 1. Sign up user
-                val userInfo = SupabaseConfig.client.auth.signUpWith(Email) {
+                SupabaseConfig.client.auth.signUpWith(Email) {
                     this.email = trimmedEmail
                     this.password = trimmedPassword
                 }
-                navController.navigate(ROUTES.Login.route)
-                // Get ID from the returned user info
-//                val userId = userInfo?.id
-//                if (userId != null) {
-//                    // 2. Create profile in 'profiles' table
-//                    val profile = Profile(id = userId, full_name = trimmedName, phone_number = trimmedPhone)
-//                    SupabaseConfig.client.postgrest["profiles"].insert(profile)
-//
-//                    navController.navigate(ROUTES.Home.route) {
-//                        popUpTo(ROUTES.Signup.route) { inclusive = true }
-//                    }
-//                } else {
-//                    errorMessage = "Account created, but could not retrieve ID. Try logging in."
-//                }
-            } catch (e: Exception) {
-                val message = e.localizedMessage ?: ""
-                errorMessage = when {
-                    message.contains("rate limit", ignoreCase = true) ->
-                        "Too many requests. Please wait a minute and try again."
-                    message.contains("already registered", ignoreCase = true) || message.contains("email_exists", ignoreCase = true) ->
-                        "This email is already registered. Try logging in."
-                    else -> "Signup failed: $message"
+                
+                // Note: In some Supabase configs, you might need to wait for email confirmation
+                // but here we attempt to create the profile immediately.
+                val userId = SupabaseConfig.client.auth.currentUserOrNull()?.id
+                if (userId != null) {
+                    val profile = Profile(
+                        id = userId,
+                        full_name = trimmedName,
+                        phone_number = trimmedPhone,
+                        role = selectedRole
+                    )
+                    SupabaseConfig.client.postgrest["profiles"].insert(profile)
+                    
+                    fetchCurrentUserProfile()
+                    navController.navigate(ROUTES.Home.route) {
+                        popUpTo(ROUTES.Signup.route) { inclusive = true }
+                    }
+                } else {
+                    // If immediate signup doesn't log in, go to login
+                    navController.navigate(ROUTES.Login.route)
                 }
+            } catch (e: Exception) {
+                errorMessage = e.localizedMessage ?: "Signup failed"
+            } finally {
+                isLoading = false
+            }
+        }
+    }
+
+    fun updateProfile(name: String, phone: String, onComplete: () -> Unit) {
+        viewModelScope.launch {
+            isLoading = true
+            try {
+                val userId = SupabaseConfig.client.auth.currentUserOrNull()?.id
+                if (userId != null) {
+                    SupabaseConfig.client.postgrest["profiles"].update(
+                        {
+                            set("full_name", name)
+                            set("phone_number", phone)
+                        }
+                    ) {
+                        filter { eq("id", userId) }
+                    }
+                    fetchCurrentUserProfile()
+                    onComplete()
+                }
+            } catch (e: Exception) {
+                errorMessage = e.localizedMessage
             } finally {
                 isLoading = false
             }
@@ -104,13 +151,12 @@ class AuthViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 SupabaseConfig.client.auth.signOut()
-                email = ""
-                password = ""
+                currentUserProfile = null
                 navController.navigate(ROUTES.Login.route) {
                     popUpTo(0)
                 }
             } catch (e: Exception) {
-                // Handle logout error if necessary
+                e.printStackTrace()
             }
         }
     }

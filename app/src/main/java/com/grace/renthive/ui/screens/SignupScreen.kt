@@ -115,10 +115,39 @@ fun SignupScreen(navController: NavController, authViewModel: AuthViewModel) {
             )
         )
 
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text("Register as:", fontWeight = FontWeight.Bold)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            RadioButton(
+                selected = authViewModel.role == "TENANT",
+                onClick = { authViewModel.role = "TENANT" }
+            )
+            Text("Tenant", modifier = Modifier.clickable { authViewModel.role = "TENANT" })
+            Spacer(modifier = Modifier.width(16.dp))
+            RadioButton(
+                selected = authViewModel.role == "LANDLORD",
+                onClick = { authViewModel.role = "LANDLORD" }
+            )
+            Text("Landlord", modifier = Modifier.clickable { authViewModel.role = "LANDLORD" })
+        }
+
         Spacer(modifier = Modifier.height(32.dp))
 
         Button(
-            onClick = { authViewModel.signup(navController, authViewModel.email, authViewModel.password, authViewModel.name, authViewModel.phone) },
+            onClick = { 
+                authViewModel.signup(
+                    navController, 
+                    authViewModel.email, 
+                    authViewModel.password, 
+                    authViewModel.name, 
+                    authViewModel.phone,
+                    authViewModel.role
+                ) 
+            },
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.medium,
             enabled = !authViewModel.isLoading

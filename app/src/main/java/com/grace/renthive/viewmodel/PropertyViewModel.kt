@@ -92,23 +92,54 @@ class PropertyViewModel : ViewModel() {
             isLoading = true
             try {
                 val user = SupabaseConfig.client.auth.currentUserOrNull()
-                if (user != null) {
-                    val sample = Property(
-                        landlord_id = user.id,
-                        title = "Luxury 3 Bedroom Apartment",
-                        description = "Spacious apartment with modern finishes, 24/7 security, and a balcony with a view of the city.",
-                        price = 85000.0,
-                        location_name = "Kilimani, Nairobi",
-                        latitude = -1.2921,
-                        longitude = 36.7846,
-                        image_url = "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800",
+                val userId = user?.id ?: "00000000-0000-0000-0000-000000000000"
+                
+                val baseUrl = "https://kzrpycixlrvqsjcuhxwr.supabase.co/storage/v1/object/public/property-images"
+                
+                val samples = listOf(
+                    Property(
+                        landlord_id = userId,
+                        title = "Modern Apartment",
+                        description = "Luxury living in the heart of the city.",
+                        price = 45000.0,
+                        location_name = "Westlands, Nairobi",
+                        latitude = -1.2633,
+                        longitude = 36.8045,
+                        image_url = "$baseUrl/appartment.jpg",
                         category = "Apartment",
-                        landlord_name = "Grace Wanjiku",
+                        landlord_name = "Grace",
+                        landlord_phone = "0712345678"
+                    ),
+                    Property(
+                        landlord_id = userId,
+                        title = "Cozy Bedsitter",
+                        description = "Affordable and close to the university.",
+                        price = 12000.0,
+                        location_name = "Ruiru, Kiambu",
+                        latitude = -1.1471,
+                        longitude = 36.9610,
+                        image_url = "$baseUrl/bedsitter.jpg",
+                        category = "Bedsitter",
+                        landlord_name = "Grace",
+                        landlord_phone = "0712345678"
+                    ),
+                    Property(
+                        landlord_id = userId,
+                        title = "Executive Villa",
+                        description = "Spacious villa with a private garden.",
+                        price = 150000.0,
+                        location_name = "Karen, Nairobi",
+                        latitude = -1.3323,
+                        longitude = 36.7115,
+                        image_url = "$baseUrl/villa.jpg",
+                        category = "Villa",
+                        landlord_name = "Grace",
                         landlord_phone = "0712345678"
                     )
-                    repository.insertProperty(sample)
-                    loadProperties() // Refresh the list
-                }
+                )
+
+                samples.forEach { repository.insertProperty(it) }
+                loadProperties()
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {

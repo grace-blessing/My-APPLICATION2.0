@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1048215295283",
+    "project_id": "renthive-54e78",
+    "storage_bucket": "renthive-54e78.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1048215295283:android:18dac8fadd07178ccdda46",
+        "android_client_info": {
+          "package_name": "com.grace.renthive"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDyHukK5D8EZZCxUouRkq8G9TuA-usKsLY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -22,5 +22,6 @@ data class Property(
 data class Profile(
     val id: String,
     val full_name: String,
-    val phone_number: String
+    val phone_number: String,
+    val role: String // "LANDLORD" or "TENANT"
 )
